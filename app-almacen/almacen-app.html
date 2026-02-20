@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StoreDesk — Compras Directas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #111620;
+    --surface2: #1a2133;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8edf5;
+    --text2: #7a8ba3;
+    --text3: #3d5068;
+    --glow: 0 0 30px rgba(0,212,255,0.15);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── BACKGROUND GRID ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo-mark span { color: var(--accent); }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+  .nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text2);
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    position: relative;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(0,212,255,0.07);
+    border-color: rgba(0,212,255,0.2);
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 20px;
+    background: var(--accent);
+    border-radius: 0 4px 4px 0;
+  }
+  .nav-icon { font-size: 18px; width: 20px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent2);
+    color: white;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+  }
+  .user-avatar {
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white;
+  }
+
+  /* ─── MAIN ─── */
+  .main { margin-left: 240px; padding: 32px; position: relative; z-index: 1; min-height: 100vh; }
+  .page { display: none; animation: fadeUp 0.4s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 32px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .page-title span { color: var(--accent); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* ─── STAT CARDS ─── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(0,212,255,0.3); }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: 0.07;
+    transform: translate(20px, -20px);
+  }
+  .stat-card:nth-child(1)::after { background: var(--accent); }
+  .stat-card:nth-child(2)::after { background: var(--accent3); }
+  .stat-card:nth-child(3)::after { background: var(--warn); }
+  .stat-card:nth-child(4)::after { background: var(--accent2); }
+  .stat-label { font-size: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+  .stat-value.blue { color: var(--accent); }
+  .stat-value.green { color: var(--accent3); }
+  .stat-value.yellow { color: var(--warn); }
+  .stat-value.purple { color: var(--accent2); }
+  .stat-delta { font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .stat-icon { position: absolute; top: 22px; right: 24px; font-size: 22px; opacity: 0.5; }
+
+  /* ─── SECTION CARD ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+  }
+  .card-title-icon {
+    width: 32px; height: 32px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+
+  /* ─── FORM ─── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-grid.cols-1 { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    font-size: 12px; font-weight: 500;
+    color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* input with scan button */
+  .input-scan {
+    position: relative;
+  }
+  .input-scan input { padding-right: 44px; }
+  .scan-btn {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 6px;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 16px;
+    width: 30px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .scan-btn:hover { background: rgba(0,212,255,0.2); }
+
+  /* ─── SCANNER MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 999;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+    animation: fadeUp 0.3s ease;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+  .modal-close {
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 22px;
+    line-height: 1;
+    transition: color 0.2s;
+    background: none; border: none;
+  }
+  .modal-close:hover { color: var(--text); }
+  #qr-reader { border-radius: 10px; overflow: hidden; }
+  #qr-reader video { border-radius: 10px; }
+  .scan-result {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--accent3);
+    display: none;
+  }
+  .scan-manual {
+    margin-top: 14px;
+  }
+  .scan-mode-tabs {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: rgba(0,212,255,0.1);
+    border-color: rgba(0,212,255,0.4);
+    color: var(--accent);
+  }
+
+  /* ─── SIGNATURE PAD ─── */
+  .sig-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    position: relative;
+  }
+  .sig-wrap canvas { display: block; cursor: crosshair; touch-action: none; }
+  .sig-tools {
+    display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+  .btn-primary:hover { background: #33dcff; box-shadow: 0 0 30px rgba(0,212,255,0.5); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger {
+    background: rgba(239,68,68,0.15);
+    color: var(--danger);
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+  .btn-success {
+    background: rgba(16,185,129,0.15);
+    color: var(--accent3);
+    border: 1px solid rgba(16,185,129,0.3);
+  }
+  .btn-success:hover { background: rgba(16,185,129,0.25); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+  /* ─── STATUS BADGE ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-blue { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.25); }
+  .badge-red { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
+
+  /* ─── TABLE ─── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th {
+    text-align: left;
+    padding: 12px 16px;
+    color: var(--text3);
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 14px 16px; color: var(--text); }
+  .td-oc { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); }
+  .td-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* ─── SEARCH & FILTER BAR ─── */
+  .filter-bar {
+    display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-bar input, .filter-bar select {
+    max-width: 220px;
+    padding: 9px 14px;
+  }
+  .filter-bar .spacer { flex: 1; }
+
+  /* ─── DASHBOARD CHARTS ─── */
+  .dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .chart-area {
+    height: 200px;
+    position: relative;
+    display: flex; align-items: flex-end; gap: 8px;
+    padding: 0 8px;
+  }
+  .bar-col {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .bar {
+    width: 100%;
+    background: linear-gradient(to top, var(--accent), rgba(0,212,255,0.4));
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    min-height: 4px;
+  }
+  .bar:hover::after {
+    content: attr(data-val);
+    position: absolute;
+    top: -28px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .bar-label { font-size: 11px; color: var(--text3); text-align: center; }
+  .donut-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .donut-legend { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-val { margin-left: auto; font-weight: 600; }
+
+  /* ─── DETAIL VIEW ─── */
+  .detail-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+  .detail-field { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px 16px; }
+  .detail-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .detail-val { font-size: 16px; font-weight: 500; color: var(--text); }
+
+  /* ─── TOAST ─── */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    min-width: 260px;
+  }
+  .toast.success { border-left: 3px solid var(--accent3); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  @keyframes slideIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+
+  /* ─── PROGRESS STEPS ─── */
+  .steps { display: flex; align-items: center; gap: 0; margin-bottom: 28px; }
+  .step { display: flex; align-items: center; flex: 1; }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    color: var(--text3);
+    background: var(--surface);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.active .step-num { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.1); }
+  .step.done .step-num { background: var(--accent); border-color: var(--accent); color: #000; }
+  .step-label { font-size: 12px; color: var(--text2); margin-left: 10px; white-space: nowrap; }
+  .step.active .step-label { color: var(--text); }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 12px; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 15px; }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ─── ALERT ─── */
+  .alert {
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    margin-bottom: 16px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .alert-info { background: rgba(0,212,255,0.07); border: 1px solid rgba(0,212,255,0.2); color: var(--accent); }
+
+  /* ─── MOBILE TOGGLE ─── */
+  .menu-toggle {
+    display: none; position: fixed; top: 16px; left: 16px;
+    z-index: 200; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; cursor: pointer; font-size: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 20px; padding-top: 60px; }
+    .menu-toggle { display: block; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .form-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+    .detail-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr !important; }
+  }
+
+  /* misc */
+  .text-accent { color: var(--accent); }
+  .text-muted { color: var(--text2); }
+  .mt-4 { margin-top: 16px; }
+  .flex-end { display: flex; justify-content: flex-end; gap: 10px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .hidden { display: none !important; }
+
+  /* print */
+  @media print {
+    .sidebar, .menu-toggle, .topbar-right { display: none; }
+    .main { margin-left: 0; }
+    body { background: white; color: black; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Mobile toggle -->
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">Store<span>Desk</span></div>
+    <div class="logo-sub">Gestión de Almacén</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="goTo('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="goTo('registro')">
+      <span class="nav-icon">➕</span> Nuevo Registro
+    </div>
+    <div class="nav-item" onclick="goTo('historial')">
+      <span class="nav-icon">📋</span> Historial
+      <span class="nav-badge" id="histBadge">0</span>
+    </div>
+    <div class="nav-item" onclick="goTo('reportes')">
+      <span class="nav-icon">📄</span> Reportes
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="user-avatar">AL</div>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text)">Almacenista</div>
+        <div style="font-size:11px;color:var(--text3)">Turno Activo</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ═══ DASHBOARD ═══ -->
+  <div class="page active" id="page-dashboard">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Panel <span>Principal</span></div>
+        <div style="font-size:14px;color:var(--text2);margin-top:4px" id="dash-date"></div>
+      </div>
+      <div class="topbar-right">
+        <div class="chip"><div class="dot"></div>Sistema Activo</div>
+        <button class="btn btn-primary btn-sm" onclick="goTo('registro')">+ Nuevo</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Entregas Hoy</div>
+        <div class="stat-value blue" id="statHoy">0</div>
+        <div class="stat-delta">Compras directas</div>
+        <div class="stat-icon">📦</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completadas</div>
+        <div class="stat-value green" id="statComp">0</div>
+        <div class="stat-delta">Entregadas con firma</div>
+        <div class="stat-icon">✅</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pendientes</div>
+        <div class="stat-value yellow" id="statPend">0</div>
+        <div class="stat-delta">Sin recoger</div>
+        <div class="stat-icon">⏳</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Histórico</div>
+        <div class="stat-value purple" id="statTotal">0</div>
+        <div class="stat-delta">Todos los registros</div>
+        <div class="stat-icon">🗃️</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">📈</div> Actividad por Día (últimos 7 días)</div>
+        <div class="chart-area" id="chartBars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">🎯</div> Por Estado</div>
+        <div class="donut-wrap">
+          <canvas id="donutCanvas" width="130" height="130"></canvas>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-title-icon">🕒</div> Últimas Entregas</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OC / MNT</th>
+              <th>Centro de Costos</th>
+              <th>Receptor</th>
+              <th>Área</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="dashTableBody">
+            <tr><td colspan="6"><div class="empty"><div class="empty-icon">📭</div><div class="empty-text">No hay registros aún</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ REGISTRO ═══ -->
+  <div class="page" id="page-registro">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Nuevo <span>Registro</span></div>
+        <div style="font-size:14px;color:var(--text2);margin-top:4px">Compra directa — ingreso al almacén</div>
+      </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="steps">
+      <div class="step active" id="step1"><div class="step-num">1</div><div class="step-label">Datos de la OC</div></div>
+      <div class="step-line"></div>
+      <div class="step" id="step2"><div class="step-num">2</div><div class="step-label">Receptor</div></div>
+      <div class="step-line"></div>
+      <div class="step" id="step3"><div class="step-num">3</div><div class="step-label">Firma & Entrega</div></div>
+    </div>
+
+    <!-- Step 1: OC Data -->
+    <div id="formStep1">
+      <div class="alert alert-info">
+        💡 Puedes escanear el código de barras o QR del documento para autocompletar los campos.
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">🔖</div> Información de la Compra</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Orden de Compra (OC) *</label>
+            <div class="input-scan">
+              <input type="text" id="fOC" placeholder="Ej: OC-2024-00123" oninput="tryParseManual()"/>
+              <button class="scan-btn" onclick="openScanner('oc')" title="Escanear">⊡</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>MNT — Mantenimiento</label>
+            <div class="input-scan">
+              <input type="text" id="fMNT" placeholder="Ej: MNT-4521"/>
+              <button class="scan-btn" onclick="openScanner('mnt')" title="Escanear">⊡</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Centro de Costos (CC) *</label>
+            <div class="input-scan">
+              <input type="text" id="fCC" placeholder="Ej: CC-100-200"/>
+              <button class="scan-btn" onclick="openScanner('cc')" title="Escanear">⊡</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Proveedor</label>
+            <input type="text" id="fProveedor" placeholder="Nombre del proveedor"/>
+          </div>
+          <div class="field">
+            <label>Descripción del Artículo *</label>
+            <input type="text" id="fDescripcion" placeholder="Descripción del material o repuesto"/>
+          </div>
+          <div class="field">
+            <label>Cantidad</label>
+            <input type="number" id="fCantidad" placeholder="1" min="1"/>
+          </div>
+          <div class="field">
+            <label>Número de Guía / Remisión</label>
+            <input type="text" id="fGuia" placeholder="Ej: GU-987654"/>
+          </div>
+          <div class="field">
+            <label>Fecha de Llegada</label>
+            <input type="date" id="fFechaLlegada"/>
+          </div>
+          <div class="field full">
+            <label>Observaciones</label>
+            <textarea id="fObservaciones" placeholder="Novedades, daños, observaciones..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="flex-end">
+        <button class="btn btn-primary" onclick="nextStep(2)">Siguiente → Receptor</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Receptor -->
+    <div id="formStep2" class="hidden">
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">👤</div> Datos del Receptor</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Nombre Completo *</label>
+            <input type="text" id="fNombre" placeholder="Nombres y apellidos"/>
+          </div>
+          <div class="field">
+            <label>Cédula / ID *</label>
+            <input type="text" id="fCedula" placeholder="Número de documento"/>
+          </div>
+          <div class="field">
+            <label>Área / Departamento *</label>
+            <select id="fArea">
+              <option value="">— Seleccione —</option>
+              <option>Mantenimiento</option>
+              <option>Producción</option>
+              <option>Operaciones</option>
+              <option>Ingeniería</option>
+              <option>Calidad</option>
+              <option>Logística</option>
+              <option>Administrativo</option>
+              <option>Gerencia</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Cargo</label>
+            <input type="text" id="fCargo" placeholder="Cargo del receptor"/>
+          </div>
+          <div class="field">
+            <label>Teléfono / Ext.</label>
+            <input type="text" id="fTel" placeholder="Ext. o celular"/>
+          </div>
+          <div class="field">
+            <label>Correo Electrónico</label>
+            <input type="email" id="fEmail" placeholder="correo@empresa.com"/>
+          </div>
+        </div>
+      </div>
+      <div class="flex-end">
+        <button class="btn btn-secondary" onclick="nextStep(1)">← Atrás</button>
+        <button class="btn btn-primary" onclick="nextStep(3)">Siguiente → Firma</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Firma -->
+    <div id="formStep3" class="hidden">
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">✍️</div> Firma Digital del Receptor</div>
+        <p style="font-size:14px;color:var(--text2);margin-bottom:16px">Por favor, solicite al receptor que firme en el área de abajo.</p>
+        <div class="sig-wrap">
+          <canvas id="sigCanvas" width="700" height="200"></canvas>
+        </div>
+        <div class="sig-tools">
+          <button class="btn btn-secondary btn-sm" onclick="clearSig()">🗑 Limpiar</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-title-icon">📌</div> Estado de Entrega</div>
+        <div class="form-grid cols-3">
+          <div class="field">
+            <label>Estado *</label>
+            <select id="fEstado">
+              <option value="entregado">✅ Entregado</option>
+              <option value="pendiente">⏳ Pendiente</option>
+              <option value="novedad">⚠️ Con Novedad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Hora de Entrega</label>
+            <input type="time" id="fHoraEntrega"/>
+          </div>
+          <div class="field">
+            <label>Responsable Almacén *</label>
+            <input type="text" id="fResponsable" placeholder="Su nombre"/>
+          </div>
+        </div>
+      </div>
+      <div class="flex-end">
+        <button class="btn btn-secondary" onclick="nextStep(2)">← Atrás</button>
+        <button class="btn btn-primary" onclick="guardarRegistro()">💾 Guardar Registro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ HISTORIAL ═══ -->
+  <div class="page" id="page-historial">
+    <div class="topbar">
+      <div class="page-title">Historial <span>de Entregas</span></div>
+      <div class="topbar-right">
+        <button class="btn btn-success btn-sm" onclick="exportarExcel()">⬇ Exportar Excel</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportarPDF()">⬇ PDF</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" placeholder="🔍  Buscar OC, nombre, CC..." id="searchInput" oninput="renderHistorial()" style="min-width:240px"/>
+      <select id="filterEstado" onchange="renderHistorial()">
+        <option value="">Todos los estados</option>
+        <option value="entregado">✅ Entregado</option>
+        <option value="pendiente">⏳ Pendiente</option>
+        <option value="novedad">⚠️ Novedad</option>
+      </select>
+      <select id="filterArea" onchange="renderHistorial()">
+        <option value="">Todas las áreas</option>
+        <option>Mantenimiento</option><option>Producción</option><option>Operaciones</option>
+        <option>Ingeniería</option><option>Calidad</option><option>Logística</option>
+        <option>Administrativo</option><option>Gerencia</option><option>Otro</option>
+      </select>
+      <input type="date" id="filterFecha" onchange="renderHistorial()" title="Filtrar por fecha"/>
+      <div class="spacer"></div>
+      <span style="font-size:13px;color:var(--text2)" id="filterCount"></span>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>OC</th>
+              <th>MNT</th>
+              <th>CC</th>
+              <th>Receptor</th>
+              <th>Área</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DETALLE MODAL ═══ -->
+  <div class="modal-overlay" id="detalleModal">
+    <div class="modal" style="width:640px">
+      <div class="modal-header">
+        <div class="modal-title">Detalle del Registro</div>
+        <button class="modal-close" onclick="closeDetalle()">×</button>
+      </div>
+      <div id="detalleContent"></div>
+    </div>
+  </div>
+
+  <!-- ═══ REPORTES ═══ -->
+  <div class="page" id="page-reportes">
+    <div class="topbar">
+      <div class="page-title">Centro de <span>Reportes</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card" style="cursor:pointer" onclick="exportarPDF()">
+        <div style="font-size:36px;margin-bottom:12px">📄</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:6px">Reporte PDF</div>
+        <div style="font-size:14px;color:var(--text2)">Genera un reporte completo de todas las entregas con firma digital. Ideal para auditorías.</div>
+        <div class="mt-4"><span class="badge badge-blue">Incluye firmas</span></div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="exportarExcel()">
+        <div style="font-size:36px;margin-bottom:12px">📊</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:6px">Exportar Excel / CSV</div>
+        <div style="font-size:14px;color:var(--text2)">Exporta todos los datos en formato CSV para análisis en Excel u otras herramientas.</div>
+        <div class="mt-4"><span class="badge badge-green">CSV listo para Excel</span></div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="card-title"><div class="card-title-icon">📅</div> Reporte por Rango de Fechas</div>
+      <div class="form-grid cols-3">
+        <div class="field">
+          <label>Fecha Inicio</label>
+          <input type="date" id="rptDesde"/>
+        </div>
+        <div class="field">
+          <label>Fecha Fin</label>
+          <input type="date" id="rptHasta"/>
+        </div>
+        <div class="field">
+          <label>Área</label>
+          <select id="rptArea">
+            <option value="">Todas</option>
+            <option>Mantenimiento</option><option>Producción</option><option>Operaciones</option>
+            <option>Ingeniería</option><option>Calidad</option><option>Logística</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-4 flex-end">
+        <button class="btn btn-primary" onclick="exportarRangoCSV()">📥 Exportar Rango</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- SCANNER MODAL -->
+<div class="modal-overlay" id="scannerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📷 Escanear Código</div>
+      <button class="modal-close" onclick="closeScanner()">×</button>
+    </div>
+    <div class="scan-mode-tabs">
+      <button class="tab-btn active" id="tabCam" onclick="switchScanMode('cam')">📷 Cámara</button>
+      <button class="tab-btn" id="tabManual" onclick="switchScanMode('manual')">⌨️ Ingresar manualmente</button>
+    </div>
+    <div id="scanCamView">
+      <div id="qr-reader" style="width:100%"></div>
+      <div class="scan-result" id="scanResult">✅ Código leído: <strong id="scanValue"></strong></div>
+    </div>
+    <div id="scanManualView" class="hidden">
+      <div class="field">
+        <label>Ingresa el código manualmente</label>
+        <input type="text" id="manualCode" placeholder="Escanea o escribe el código..."/>
+      </div>
+      <div class="mt-4 flex-end">
+        <button class="btn btn-primary" onclick="applyManualCode()">Aplicar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA STORE (localStorage as "cloud" simulation)
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'storedesk_registros_v2';
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let registros = loadData();
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = ['dashboard','registro','historial','reportes'];
+  navItems[pages.indexOf(page)].classList.add('active');
+  if (page === 'dashboard') updateDashboard();
+  if (page === 'historial') renderHistorial();
+  if (window.innerWidth < 900) document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════
+// STEPS
+// ═══════════════════════════════════════════════
+let currentStep = 1;
+
+function nextStep(n) {
+  if (n === 2 && !validateStep1()) return;
+  if (n === 3 && !validateStep2()) return;
+  currentStep = n;
+  document.getElementById('formStep1').classList.toggle('hidden', n !== 1);
+  document.getElementById('formStep2').classList.toggle('hidden', n !== 2);
+  document.getElementById('formStep3').classList.toggle('hidden', n !== 3);
+
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('step'+i);
+    el.classList.remove('active','done');
+    if (i < n) el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  });
+
+  if (n === 3) {
+    initSig();
+    const now = new Date();
+    document.getElementById('fHoraEntrega').value = now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  }
+}
+
+function validateStep1() {
+  const oc = document.getElementById('fOC').value.trim();
+  const cc = document.getElementById('fCC').value.trim();
+  const desc = document.getElementById('fDescripcion').value.trim();
+  if (!oc) { toast('Ingresa la Orden de Compra (OC)', 'error'); return false; }
+  if (!cc) { toast('Ingresa el Centro de Costos (CC)', 'error'); return false; }
+  if (!desc) { toast('Ingresa la descripción del artículo', 'error'); return false; }
+  return true;
+}
+
+function validateStep2() {
+  if (!document.getElementById('fNombre').value.trim()) { toast('Ingresa el nombre del receptor', 'error'); return false; }
+  if (!document.getElementById('fCedula').value.trim()) { toast('Ingresa la cédula del receptor', 'error'); return false; }
+  if (!document.getElementById('fArea').value) { toast('Selecciona el área del receptor', 'error'); return false; }
+  return true;
+}
+
+// ═══════════════════════════════════════════════
+// SIGNATURE PAD
+// ═══════════════════════════════════════════════
+let sigCtx, sigDrawing = false;
+
+function initSig() {
+  const canvas = document.getElementById('sigCanvas');
+  canvas.width = canvas.offsetWidth || 700;
+  sigCtx = canvas.getContext('2d');
+  sigCtx.fillStyle = '#1a2133';
+  sigCtx.fillRect(0,0,canvas.width,canvas.height);
+  sigCtx.strokeStyle = '#00d4ff';
+  sigCtx.lineWidth = 2.5;
+  sigCtx.lineCap = 'round';
+  sigCtx.lineJoin = 'round';
+
+  const getPos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  };
+  canvas.onmousedown = canvas.ontouchstart = (e) => { e.preventDefault(); sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+  canvas.onmousemove = canvas.ontouchmove = (e) => { e.preventDefault(); if (!sigDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+  canvas.onmouseup = canvas.ontouchend = () => { sigDrawing = false; };
+}
+
+function clearSig() {
+  const canvas = document.getElementById('sigCanvas');
+  sigCtx.fillStyle = '#1a2133';
+  sigCtx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function getSigData() {
+  return document.getElementById('sigCanvas').toDataURL('image/png');
+}
+
+function isSigEmpty() {
+  const canvas = document.getElementById('sigCanvas');
+  if (!sigCtx) return true;
+  const data = sigCtx.getImageData(0,0,canvas.width,canvas.height).data;
+  for (let i=0; i<data.length; i+=16) {
+    if (data[i] !== 26 || data[i+1] !== 33 || data[i+2] !== 51) return false;
+  }
+  return true;
+}
+
+// ═══════════════════════════════════════════════
+// SAVE REGISTRO
+// ═══════════════════════════════════════════════
+function guardarRegistro() {
+  if (!document.getElementById('fResponsable').value.trim()) {
+    toast('Ingresa el nombre del responsable del almacén', 'error'); return;
+  }
+  const sigData = getSigData();
+  const now = new Date();
+  const registro = {
+    id: Date.now(),
+    oc: document.getElementById('fOC').value.trim(),
+    mnt: document.getElementById('fMNT').value.trim(),
+    cc: document.getElementById('fCC').value.trim(),
+    proveedor: document.getElementById('fProveedor').value.trim(),
+    descripcion: document.getElementById('fDescripcion').value.trim(),
+    cantidad: document.getElementById('fCantidad').value || '1',
+    guia: document.getElementById('fGuia').value.trim(),
+    fechaLlegada: document.getElementById('fFechaLlegada').value,
+    observaciones: document.getElementById('fObservaciones').value.trim(),
+    nombre: document.getElementById('fNombre').value.trim(),
+    cedula: document.getElementById('fCedula').value.trim(),
+    area: document.getElementById('fArea').value,
+    cargo: document.getElementById('fCargo').value.trim(),
+    tel: document.getElementById('fTel').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    estado: document.getElementById('fEstado').value,
+    horaEntrega: document.getElementById('fHoraEntrega').value,
+    responsable: document.getElementById('fResponsable').value.trim(),
+    firma: sigData,
+    fechaRegistro: now.toISOString(),
+    fechaDisplay: now.toLocaleDateString('es-CO', {day:'2-digit',month:'2-digit',year:'numeric'}),
+  };
+  registros.push(registro);
+  saveData(registros);
+  updateBadge();
+  toast('✅ Registro guardado exitosamente', 'success');
+  resetForm();
+  goTo('historial');
+}
+
+function resetForm() {
+  ['fOC','fMNT','fCC','fProveedor','fDescripcion','fCantidad','fGuia','fObservaciones',
+   'fNombre','fCedula','fCargo','fTel','fEmail','fResponsable'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('fArea').value = '';
+  document.getElementById('fEstado').value = 'entregado';
+  document.getElementById('fFechaLlegada').value = new Date().toISOString().split('T')[0];
+  nextStep(1);
+}
+
+// ═══════════════════════════════════════════════
+// QR / BARCODE SCANNER
+// ═══════════════════════════════════════════════
+let scanTarget = 'oc';
+let html5Qr = null;
+let scannerRunning = false;
+
+function openScanner(target) {
+  scanTarget = target;
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('scannerModal').classList.add('open');
+  switchScanMode('cam');
+}
+
+function closeScanner() {
+  document.getElementById('scannerModal').classList.remove('open');
+  stopQr();
+}
+
+function switchScanMode(mode) {
+  document.getElementById('tabCam').classList.toggle('active', mode === 'cam');
+  document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
+  document.getElementById('scanCamView').classList.toggle('hidden', mode !== 'cam');
+  document.getElementById('scanManualView').classList.toggle('hidden', mode !== 'manual');
+  if (mode === 'cam') startQr();
+  else stopQr();
+}
+
+function startQr() {
+  if (scannerRunning) return;
+  if (html5Qr) { html5Qr = null; }
+  html5Qr = new Html5Qrcode('qr-reader');
+  Html5Qrcode.getCameras().then(cameras => {
+    if (!cameras.length) { toast('No se encontró cámara', 'error'); return; }
+    const cam = cameras[cameras.length - 1];
+    html5Qr.start(cam.id, { fps:10, qrbox:220 }, onScanSuccess, () => {})
+      .then(() => { scannerRunning = true; })
+      .catch(() => { toast('No se pudo acceder a la cámara', 'error'); });
+  }).catch(() => toast('Error al acceder a la cámara. Usa ingreso manual.', 'error'));
+}
+
+function stopQr() {
+  if (html5Qr && scannerRunning) {
+    html5Qr.stop().catch(()=>{});
+    scannerRunning = false;
+  }
+}
+
+function onScanSuccess(text) {
+  document.getElementById('scanValue').textContent = text;
+  document.getElementById('scanResult').style.display = 'block';
+  applyScannedValue(text);
+  stopQr();
+  setTimeout(closeScanner, 1500);
+}
+
+function applyScannedValue(text) {
+  const t = text.trim();
+  // Try to auto-detect field from content
+  if (/OC[-\s]?\d+/i.test(t)) document.getElementById('fOC').value = t;
+  else if (/MNT[-\s]?\d+/i.test(t)) document.getElementById('fMNT').value = t;
+  else if (/CC[-\s]?\d+/i.test(t)) document.getElementById('fCC').value = t;
+  else {
+    // Parse structured QR (OC:xxx|MNT:xxx|CC:xxx)
+    if (t.includes('|') || t.includes(';')) {
+      const parts = t.split(/[|;]/);
+      parts.forEach(p => {
+        const [k,v] = p.split(':');
+        if (!k||!v) return;
+        const key = k.trim().toUpperCase();
+        if (key==='OC') document.getElementById('fOC').value = v.trim();
+        else if (key==='MNT') document.getElementById('fMNT').value = v.trim();
+        else if (key==='CC') document.getElementById('fCC').value = v.trim();
+        else if (key==='PROV') document.getElementById('fProveedor').value = v.trim();
+        else if (key==='DESC') document.getElementById('fDescripcion').value = v.trim();
+      });
+    } else {
+      // Put in target field
+      const fieldMap = { oc:'fOC', mnt:'fMNT', cc:'fCC' };
+      document.getElementById(fieldMap[scanTarget] || 'fOC').value = t;
+    }
+  }
+}
+
+function applyManualCode() {
+  const val = document.getElementById('manualCode').value.trim();
+  if (!val) { toast('Ingresa un código', 'error'); return; }
+  applyScannedValue(val);
+  document.getElementById('manualCode').value = '';
+  closeScanner();
+  toast('Código aplicado', 'success');
+}
+
+function tryParseManual() {}
+
+// ═══════════════════════════════════════════════
+// HISTORIAL TABLE
+// ═══════════════════════════════════════════════
+function renderHistorial() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const estado = document.getElementById('filterEstado').value;
+  const area = document.getElementById('filterArea').value;
+  const fecha = document.getElementById('filterFecha').value;
+
+  let data = registros.filter(r => {
+    if (search && !`${r.oc} ${r.mnt} ${r.cc} ${r.nombre} ${r.descripcion}`.toLowerCase().includes(search)) return false;
+    if (estado && r.estado !== estado) return false;
+    if (area && r.area !== area) return false;
+    if (fecha && r.fechaLlegada !== fecha) return false;
+    return true;
+  }).reverse();
+
+  document.getElementById('filterCount').textContent = `${data.length} registro(s)`;
+
+  const tbody = document.getElementById('histTableBody');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><div class="empty-icon">📭</div><div class="empty-text">No se encontraron registros</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((r, i) => `
+    <tr onclick="verDetalle('${r.id}')">
+      <td style="color:var(--text3);font-size:12px">${data.length - i}</td>
+      <td class="td-oc">${r.oc}<div class="td-sub">${r.descripcion}</div></td>
+      <td>${r.mnt||'—'}</td>
+      <td>${r.cc}</td>
+      <td>${r.nombre}<div class="td-sub">${r.cedula}</div></td>
+      <td>${r.area}</td>
+      <td>${r.fechaDisplay||r.fechaLlegada}</td>
+      <td>${estadoBadge(r.estado)}</td>
+      <td onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-sm" onclick="verDetalle('${r.id}')">👁</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminar('${r.id}')">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+  updateBadge();
+}
+
+function estadoBadge(estado) {
+  const map = {
+    entregado: '<span class="badge badge-green">Entregado</span>',
+    pendiente: '<span class="badge badge-yellow">Pendiente</span>',
+    novedad: '<span class="badge badge-red">Novedad</span>',
+  };
+  return map[estado] || estado;
+}
+
+function eliminar(id) {
+  if (!confirm('¿Eliminar este registro?')) return;
+  registros = registros.filter(r => String(r.id) !== String(id));
+  saveData(registros);
+  renderHistorial();
+  toast('Registro eliminado', 'info');
+  updateDashboard();
+}
+
+function updateBadge() {
+  document.getElementById('histBadge').textContent = registros.length;
+}
+
+// ═══════════════════════════════════════════════
+// DETALLE
+// ═══════════════════════════════════════════════
+function verDetalle(id) {
+  const r = registros.find(x => String(x.id) === String(id));
+  if (!r) return;
+  document.getElementById('detalleContent').innerHTML = `
+    <div class="detail-grid" style="margin-bottom:16px">
+      <div class="detail-field"><div class="detail-label">OC</div><div class="detail-val text-accent">${r.oc}</div></div>
+      <div class="detail-field"><div class="detail-label">MNT</div><div class="detail-val">${r.mnt||'—'}</div></div>
+      <div class="detail-field"><div class="detail-label">Centro de Costos</div><div class="detail-val">${r.cc}</div></div>
+      <div class="detail-field"><div class="detail-label">Descripción</div><div class="detail-val">${r.descripcion}</div></div>
+      <div class="detail-field"><div class="detail-label">Cantidad</div><div class="detail-val">${r.cantidad||'—'}</div></div>
+      <div class="detail-field"><div class="detail-label">Proveedor</div><div class="detail-val">${r.proveedor||'—'}</div></div>
+      <div class="detail-field"><div class="detail-label">Receptor</div><div class="detail-val">${r.nombre}</div></div>
+      <div class="detail-field"><div class="detail-label">Cédula</div><div class="detail-val">${r.cedula}</div></div>
+      <div class="detail-field"><div class="detail-label">Área</div><div class="detail-val">${r.area}</div></div>
+      <div class="detail-field"><div class="detail-label">Estado</div><div class="detail-val">${estadoBadge(r.estado)}</div></div>
+      <div class="detail-field"><div class="detail-label">Responsable</div><div class="detail-val">${r.responsable}</div></div>
+      <div class="detail-field"><div class="detail-label">Fecha / Hora</div><div class="detail-val">${r.fechaDisplay} ${r.horaEntrega||''}</div></div>
+    </div>
+    ${r.observaciones ? `<div class="alert alert-info" style="margin-bottom:16px">📝 ${r.observaciones}</div>` : ''}
+    <div><div class="detail-label" style="margin-bottom:8px">FIRMA DEL RECEPTOR</div>
+    <img src="${r.firma}" style="width:100%;border-radius:8px;border:1px solid var(--border)"/></div>
+  `;
+  document.getElementById('detalleModal').classList.add('open');
+}
+
+function closeDetalle() {
+  document.getElementById('detalleModal').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function updateDashboard() {
+  const today = new Date().toLocaleDateString('es-CO', {day:'2-digit',month:'2-digit',year:'numeric'});
+  const hoy = registros.filter(r => r.fechaDisplay === today);
+  document.getElementById('statHoy').textContent = hoy.length;
+  document.getElementById('statComp').textContent = registros.filter(r => r.estado === 'entregado').length;
+  document.getElementById('statPend').textContent = registros.filter(r => r.estado === 'pendiente').length;
+  document.getElementById('statTotal').textContent = registros.length;
+
+  // Date display
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('es-CO', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Bar chart (last 7 days)
+  const bars = document.getElementById('chartBars');
+  const days = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const label = d.toLocaleDateString('es-CO',{weekday:'short',day:'2-digit'});
+    const disp = d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'});
+    const count = registros.filter(r => r.fechaDisplay === disp).length;
+    days.push({label, count});
+  }
+  const maxVal = Math.max(...days.map(d=>d.count), 1);
+  bars.innerHTML = days.map(d => `
+    <div class="bar-col">
+      <div class="bar" data-val="${d.count}" style="height:${Math.max((d.count/maxVal)*160,4)}px"></div>
+      <div class="bar-label">${d.label}</div>
+    </div>
+  `).join('');
+
+  // Donut
+  drawDonut();
+
+  // Recent table
+  const tbody = document.getElementById('dashTableBody');
+  const recents = [...registros].reverse().slice(0,5);
+  if (!recents.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="empty-icon">📭</div><div class="empty-text">No hay registros</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recents.map(r => `
+    <tr onclick="goTo('historial')">
+      <td class="td-oc">${r.oc}</td>
+      <td>${r.cc}</td>
+      <td>${r.nombre}</td>
+      <td>${r.area}</td>
+      <td>${r.fechaDisplay}</td>
+      <td>${estadoBadge(r.estado)}</td>
+    </tr>
+  `).join('');
+  updateBadge();
+}
+
+function drawDonut() {
+  const canvas = document.getElementById('donutCanvas');
+  const ctx = canvas.getContext('2d');
+  const entregado = registros.filter(r=>r.estado==='entregado').length;
+  const pendiente = registros.filter(r=>r.estado==='pendiente').length;
+  const novedad = registros.filter(r=>r.estado==='novedad').length;
+  const total = entregado + pendiente + novedad || 1;
+
+  const segments = [
+    {val:entregado, color:'#10b981', label:'Entregado'},
+    {val:pendiente, color:'#f59e0b', label:'Pendiente'},
+    {val:novedad, color:'#ef4444', label:'Novedad'},
+  ];
+
+  ctx.clearRect(0,0,130,130);
+  let start = -Math.PI/2;
+  segments.forEach(s => {
+    if (!s.val) return;
+    const angle = (s.val/total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(65,65,52,start,start+angle);
+    ctx.arc(65,65,32,start+angle,start,true);
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    start += angle;
+  });
+
+  ctx.beginPath();
+  ctx.arc(65,65,32,0,Math.PI*2);
+  ctx.fillStyle = '#111620';
+  ctx.fill();
+
+  ctx.fillStyle = '#e8edf5';
+  ctx.font = 'bold 16px Syne,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(total, 65, 70);
+
+  document.getElementById('donutLegend').innerHTML = segments.map(s => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${s.color}"></div>
+      ${s.label}
+      <span class="legend-val">${s.val}</span>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════
+function exportarExcel() {
+  if (!registros.length) { toast('No hay registros para exportar', 'info'); return; }
+  const headers = ['ID','OC','MNT','CC','Proveedor','Descripcion','Cantidad','Guia','FechaLlegada','Nombre','Cedula','Area','Cargo','Telefono','Email','Estado','HoraEntrega','Responsable','FechaRegistro','Observaciones'];
+  const rows = registros.map(r => [r.id,r.oc,r.mnt,r.cc,r.proveedor,r.descripcion,r.cantidad,r.guia,r.fechaLlegada,r.nombre,r.cedula,r.area,r.cargo,r.tel,r.email,r.estado,r.horaEntrega,r.responsable,r.fechaRegistro,r.observaciones]);
+  const csv = [headers, ...rows].map(row => row.map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const bom = '\uFEFF';
+  download(bom+csv, `StoreDesk_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8');
+  toast('✅ Archivo CSV descargado', 'success');
+}
+
+function exportarRangoCSV() {
+  const desde = document.getElementById('rptDesde').value;
+  const hasta = document.getElementById('rptHasta').value;
+  const area = document.getElementById('rptArea').value;
+  let data = registros;
+  if (desde) data = data.filter(r => r.fechaLlegada >= desde);
+  if (hasta) data = data.filter(r => r.fechaLlegada <= hasta);
+  if (area) data = data.filter(r => r.area === area);
+  if (!data.length) { toast('No hay registros en ese rango', 'info'); return; }
+  const headers = ['OC','MNT','CC','Nombre','Cedula','Area','Estado','FechaLlegada','HoraEntrega','Responsable'];
+  const rows = data.map(r => [r.oc,r.mnt,r.cc,r.nombre,r.cedula,r.area,r.estado,r.fechaLlegada,r.horaEntrega,r.responsable]);
+  const csv = [headers,...rows].map(row=>row.map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  download('\uFEFF'+csv,`StoreDesk_rango_${desde||'inicio'}_${hasta||'hoy'}.csv`,'text/csv;charset=utf-8');
+  toast('✅ Reporte exportado', 'success');
+}
+
+function exportarPDF() {
+  if (!registros.length) { toast('No hay registros para exportar', 'info'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
+
+  // Header
+  doc.setFillColor(17,22,32);
+  doc.rect(0,0,pageW,22,'F');
+  doc.setTextColor(0,212,255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica','bold');
+  doc.text('StoreDesk — Reporte de Compras Directas', 10, 14);
+  doc.setFontSize(9);
+  doc.setTextColor(180,190,210);
+  doc.text(`Generado: ${new Date().toLocaleString('es-CO')}   Total: ${registros.length} registros`, pageW-10, 14, {align:'right'});
+
+  let y = 30;
+  const cols = ['OC','MNT','CC','Receptor','Cédula','Área','Descripción','Estado','Fecha','Responsable'];
+  const widths = [30,25,25,35,25,25,40,22,22,30];
+  const getVals = r => [r.oc, r.mnt||'—', r.cc, r.nombre, r.cedula, r.area, r.descripcion, r.estado, r.fechaDisplay, r.responsable];
+
+  // Table header
+  doc.setFillColor(26,33,51);
+  doc.rect(8, y-5, pageW-16, 8, 'F');
+  doc.setTextColor(0,212,255);
+  doc.setFontSize(7);
+  doc.setFont('helvetica','bold');
+  let x = 10;
+  cols.forEach((c,i) => { doc.text(c, x, y); x += widths[i]; });
+  y += 6;
+
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(7);
+  registros.slice().reverse().forEach((r, idx) => {
+    if (y > 190) { doc.addPage(); y = 20; }
+    doc.setFillColor(idx%2===0?17:20, idx%2===0?22:26, idx%2===0?32:38);
+    doc.rect(8, y-4, pageW-16, 7, 'F');
+    doc.setTextColor(220,230,245);
+    x = 10;
+    getVals(r).forEach((v,i) => {
+      const str = String(v||'—').substring(0,widths[i]/2.2|0);
+      doc.text(str, x, y);
+      x += widths[i];
+    });
+    y += 7;
+  });
+
+  doc.save(`StoreDesk_${new Date().toISOString().slice(0,10)}.pdf`);
+  toast('✅ PDF generado y descargado', 'success');
+}
+
+function download(content, filename, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = filename;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `${icons[type]} ${msg}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('fFechaLlegada').value = new Date().toISOString().split('T')[0];
+  updateDashboard();
+  updateBadge();
+});
+
+// Close modals on overlay click
+document.getElementById('scannerModal').addEventListener('click', function(e){
+  if (e.target === this) closeScanner();
+});
+document.getElementById('detalleModal').addEventListener('click', function(e){
+  if (e.target === this) closeDetalle();
+});
+</script>
+</body>
+</html>
